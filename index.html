@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexcommon Project Check</title>
+<style>
+  :root { --blu:#0E5A7A; --testo:#1d2733; --grigio:#5b6876; --bordo:#dfe5ea; --rosso:#B42318; --verde:#146E6A; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--testo); background:#f6f8fa; font-size:13.5px; }
+  main { max-width:720px; margin:22px auto 40px; padding:0 16px; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--blu); }
+  h2 { font-size:15px; margin:0 0 8px; color:var(--blu); display:flex; align-items:center; gap:8px; }
+  h2 .n { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--blu); color:#fff; font-size:12px; align-items:center; justify-content:center; }
+  p, .nota { color:var(--grigio); line-height:1.45; margin:0 0 10px; }
+  .nota { font-size:12px; }
+  section { background:#fff; border:1px solid var(--bordo); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  section.spento { opacity:.5; pointer-events:none; }
+  label { display:block; margin:6px 0; }
+  input[type=email], input[type=password], input[type=number], select { font:inherit; padding:7px 9px; border:1px solid #c9d2da; border-radius:7px; width:100%; }
+  input[type=number] { width:90px; }
+  button { font:inherit; font-weight:700; padding:8px 14px; border-radius:8px; border:2px solid var(--blu); background:var(--blu); color:#fff; cursor:pointer; }
+  button.secondario { background:#fff; color:var(--blu); }
+  button.piccolo { padding:4px 9px; font-size:12px; border-width:1px; }
+  button.rosso { background:#fff; color:var(--rosso); border-color:#f3b4ae; }
+  button:disabled { opacity:.5; cursor:default; }
+  .riga { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .spazio { margin-left:auto; }
+  .errore { color:var(--rosso); font-size:12.5px; margin-top:6px; white-space:pre-wrap; }
+  .ok { color:var(--verde); font-weight:700; }
+  .elenco { max-height:260px; overflow:auto; border:1px solid var(--bordo); border-radius:8px; }
+  .elenco div { padding:6px 10px; border-bottom:1px solid #eef1f4; display:flex; gap:8px; align-items:center; }
+  .elenco div:last-child { border-bottom:0; }
+  .elenco a { color:var(--blu); cursor:pointer; text-decoration:none; font-weight:600; }
+  .briciole a { color:var(--blu); cursor:pointer; }
+  .conta { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; margin:8px 0; }
+  .conta div { background:#f3f6f8; border-radius:8px; padding:6px 8px; font-size:12px; color:var(--grigio); }
+  .conta b { display:block; font-size:17px; color:var(--testo); }
+  .liv { border:1px solid var(--bordo); border-radius:8px; padding:7px 10px; margin:6px 0; }
+  .liv b { color:var(--blu); }
+  .liv .nota { margin:2px 0 0 22px; }
+  table.mx { border-collapse:collapse; margin:6px 0; }
+  table.mx th, table.mx td { border:1px solid var(--bordo); padding:5px 8px; text-align:center; font-size:12px; }
+  table.mx th { background:#f3f6f8; }
+  table.mx td.no { background:#f6f8fa; }
+  table.t { border-collapse:collapse; width:100%; font-size:12px; }
+  table.t td, table.t th { border-bottom:1px solid #eef1f4; padding:4px 6px; text-align:left; }
+  .log { font-family:Consolas,monospace; font-size:11px; background:#f3f6f8; border-radius:6px; padding:6px 8px; max-height:120px; overflow:auto; white-space:pre-wrap; color:#334; }
+  small.diag { display:block; color:#98a2ad; font-size:11px; margin-top:10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nexcommon Project Check</h1>
+  <p>Coordinamento BIM e clash detection sui file di una cartella di questo progetto Trimble Connect, secondo la UNI 11337-5. I file restano in Trimble: Project Check li legge da qui.</p>
+  <p class="nota" id="progetto">Progetto Trimble Connect: lettura in corso…</p>
+
+  <section id="s-accesso">
+    <h2><span class="n">1</span>Accesso a Project Check</h2>
+    <div id="accesso-form">
+      <label>Email <input type="email" id="email" autocomplete="username"></label>
+      <label>Password <input type="password" id="password" autocomplete="current-password"></label>
+      <div class="riga"><button id="entra">Entra</button>
+        <a class="nota spazio" id="link-pc" target="_blank" rel="noopener">Password dimenticata? Apri Project Check</a></div>
+    </div>
+    <div id="accesso-ok" style="display:none" class="riga"><span>Accesso come <b id="utente"></b></span>
+      <button class="secondario piccolo spazio" id="esci">Esci</button></div>
+    <div class="errore" id="err-accesso"></div>
+  </section>
+
+  <section id="s-commessa" class="spento">
+    <h2><span class="n">2</span>Commessa di Project Check</h2>
+    <p class="nota">Il controllo, i rilievi e i prodotti si registrano su questa commessa.</p>
+    <select id="commessa"></select>
+    <div class="errore" id="err-commessa"></div>
+  </section>
+
+  <section id="s-cartella" class="spento">
+    <h2><span class="n">3</span>Cartella del progetto</h2>
+    <p class="nota">La cartella indicata dal cliente: si controllano i file che contiene, anche nelle sottocartelle.</p>
+    <div class="briciole nota" id="briciole"></div>
+    <div class="elenco" id="cartelle"></div>
+    <div class="riga" style="margin-top:8px"><span class="nota" id="cartella-scelta">Nessuna cartella scelta.</span>
+      <button class="spazio" id="usa-cartella">Usa questa cartella</button></div>
+    <div class="errore" id="err-cartella"></div>
+  </section>
+
+  <section id="s-inventario" class="spento">
+    <h2><span class="n">4</span>Che cosa c'è nella cartella</h2>
+    <div class="conta" id="conta"></div>
+    <div id="modelli"></div>
+    <div class="errore" id="err-inventario"></div>
+  </section>
+
+  <section id="s-controlli" class="spento">
+    <h2><span class="n">5</span>Che cosa controllare</h2>
+    <label><input type="radio" name="modo" value="livelli" checked> <b>Coordinamento BIM per livelli</b> (UNI 11337-5)</label>
+    <div id="livelli"></div>
+    <label style="margin-top:10px"><input type="radio" name="modo" value="completa"> <b>Verifica di coerenza completa</b> di Project Check</label>
+    <p class="nota" style="margin-left:22px">Tutti i controlli: elenco elaborati, cartigli, elaborati 2D, relazioni, computo e modelli IFC, con le interferenze.</p>
+
+    <div id="matrice-box">
+      <h2 style="margin-top:14px">Matrice delle interferenze</h2>
+      <label><input type="radio" name="mx" value="pgi"> Usa la clash matrix del piano di gestione informativa (pGI) della cartella</label>
+      <label><input type="radio" name="mx" value="mia" checked> Indico io le coppie da confrontare</label>
+      <div id="griglia"></div>
+      <div class="riga nota">
+        <span>Tolleranza</span><input type="number" id="tolleranza" min="0" max="500" step="1" placeholder="pGI"> <span>mm (vuoto: quella del pGI o 20 mm)</span>
+      </div>
+      <div class="riga nota">
+        <span>Escludi tubi e canali contro strutture sotto</span><input type="number" id="soglia" min="0" max="1000" step="10" value="0"> <span>mm di diametro (0 = tutti)</span>
+      </div>
+    </div>
+    <div class="riga" style="margin-top:12px"><button id="avvia">Avvia il controllo</button>
+      <span class="nota" id="avvia-nota"></span></div>
+    <div class="errore" id="err-avvia"></div>
+  </section>
+
+  <section id="s-lavoro" style="display:none">
+    <h2><span class="n">6</span>Controllo</h2>
+    <div class="riga"><span id="stato"></span><button class="rosso piccolo spazio" id="ferma">Ferma</button></div>
+    <div id="lettura"></div>
+    <div class="log" id="log" style="margin-top:8px"></div>
+    <div class="errore" id="err-lavoro"></div>
+  </section>
+
+  <section id="s-esiti" style="display:none">
+    <h2><span class="n">7</span>Esiti</h2>
+    <div id="riassunto" class="nota"></div>
+    <div class="elenco" id="prodotti"></div>
+    <div class="riga" style="margin-top:10px">
+      <button id="carica-trimble">Carica in Trimble i prodotti scelti</button>
+      <span class="nota" id="carica-nota"></span></div>
+    <p class="nota" style="margin-top:8px">I prodotti vanno in una sottocartella «Nexcommon Project Check» con data e ora, dentro la cartella controllata. I BCF che finiscono in «_trimble.bcf» si importano in Trimble da <b>Topics › Importa BCF</b>: i topic si collegano ai modelli IFC con lo stesso nome; quelli senza «_trimble» sono per Solibri.</p>
+    <div class="errore" id="err-esiti"></div>
+  </section>
+
+  <small class="diag" id="diagnostica">Estensione v1</small>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/trimble-connect-workspace-api@0.3.38/dist/iife/trimbleconnect.workspace.api.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Indirizzi di Project Check: se cambiano, si aggiornano solo qui.
+  var PROJECT_CHECK = "https://interfaccia-production-51d3.up.railway.app";
+  var SUPABASE_URL = "https://mgueuvvjwtjkbbldrzjd.supabase.co";
+  var SUPABASE_CHIAVE = "sb_publishable_RCYtqZJGGR191IlbKuCb2A_TksVqbrV"; // chiave pubblicabile, pubblica per definizione
+  var VERSIONE = "v1";
+  var RUOLI = ["PM", "ISPETTORE", "SEGRETERIA"];
+  var DISC = [["A", "Architettura"], ["S", "Strutture"], ["E", "Impianti elettrici"], ["M", "Impianti meccanici"]];
+  var LIVELLI = [
+    ["LV1", "Verifica di primo livello – interna, formale",
+     "Modelli previsti e consegnati, formato e schema IFC, nomi dei file, unità, georeferenziazione, dati di produzione."],
+    ["LV2", "Verifica di secondo livello – interna, sostanziale",
+     "Parametri, nomenclatura e classificazione, oggetti nei piani, materiali e tipi, locali, sviluppo informativo."],
+    ["LC1", "Coordinamento di primo livello – nel singolo modello",
+     "Identificativi unici, coerenza delle proprietà, interferenze fra le reti dello stesso modello."],
+    ["LC2", "Coordinamento di secondo livello – fra i modelli",
+     "Clash detection fra le discipline secondo la matrice, livelli, unità, sito e georeferenziazione comuni."],
+    ["LC3", "Coordinamento di terzo livello – fra modelli ed elaborati",
+     "Modelli contro tavole, relazioni, computo, elenco elaborati e pGI: servono anche gli elaborati nella cartella."]
+  ];
+  // coppie proposte: quelle della clash matrix tipica; la diagonale (stesso modello) per LC1
+  var MATRICE_BASE = ["S-M", "S-E", "A-M", "A-E", "E-M", "E-E", "M-M"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var mb = function (b) { return (Number(b || 0) / 1e6).toFixed(Number(b) > 1e8 ? 0 : 1) + " MB"; };
+
+  // Memoria del browser: nella cornice di Trimble puo' mancare; si va avanti senza.
+  var memoria = {};
+  var deposito = {
+    getItem: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return memoria[k] || null; } },
+    setItem: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { memoria[k] = v; } },
+    removeItem: function (k) { try { window.localStorage.removeItem(k); } catch (e) { delete memoria[k]; } }
+  };
+  var ricorda = function (k, v) { deposito.setItem("nxpc:" + k, JSON.stringify(v)); };
+  var richiama = function (k) { try { return JSON.parse(deposito.getItem("nxpc:" + k) || "null"); } catch (e) { return null; } };
+
+  var S = { sb: null, sessione: null, tc: { api: null, token: "", host: "", progetto: "", nome: "" },
+            commesse: [], commessa: null, cartella: null, inventario: null, lavoro: null, timer: null, uscite: [] };
+  $("link-pc").href = PROJECT_CHECK + "/check";
+  $("diagnostica").textContent = "Estensione " + VERSIONE;
+
+  function attiva(id, si) { $(id).classList.toggle("spento", !si); }
+  function errore(id, e) { $(id).textContent = e ? (e.message || String(e)) : ""; }
+
+  // ------------------------------------------------------------------ Trimble
+  function sembraToken(t) { return typeof t === "string" && t.length > 40 && t.indexOf(".") > 0; }
+  var richiestaToken = null;
+  function tokenTrimble() {
+    if (S.tc.token) return Promise.resolve(S.tc.token);
+    if (!S.tc.api || !S.tc.api.extension || !S.tc.api.extension.requestPermission) return Promise.reject(new Error("Trimble Connect non collegato: ricarica la pagina (Ctrl+F5)."));
+    if (!richiestaToken) {
+      richiestaToken = S.tc.api.extension.requestPermission("accesstoken").then(function (r) {
+        if (sembraToken(r)) S.tc.token = r;
+        return S.tc.token;
+      }).catch(function () { return ""; });
+    }
+    return richiestaToken.then(function (t) {
+      richiestaToken = null;
+      if (t) return t;
+      // l'utente deve accettare la richiesta di Trimble: si aspetta fino a 2 minuti
+      return new Promise(function (ok, ko) {
+        var n = 0, h = setInterval(function () {
+          if (S.tc.token) { clearInterval(h); ok(S.tc.token); }
+          else if (++n > 120) { clearInterval(h); ko(new Error("Autorizzazione Trimble non concessa: accetta la richiesta di Trimble Connect e riprova.")); }
+        }, 1000);
+      });
+    });
+  }
+
+  function collegaTrimble() {
+    var box = $("progetto");
+    if (window.parent === window || typeof TrimbleConnectWorkspace === "undefined") {
+      box.textContent = "Pagina aperta fuori da Trimble Connect: il controllo si avvia solo dall'interno di un progetto.";
+      return Promise.resolve();
+    }
+    return TrimbleConnectWorkspace.connect(window.parent, function (evento, dati) {
+      if (evento === "extension.accessToken") {
+        var t = dati && dati.data !== undefined ? dati.data : dati;
+        if (sembraToken(t)) S.tc.token = t;
+      }
+    }, 30000).then(function (api) {
+      S.tc.api = api;
+      try { api.ui.setMenu({ title: "Nexcommon Project Check", icon: new URL("icona.svg", location.href).href, command: "nexcommon_project_check" }); } catch (e) {}
+      var leggi = api.project.getProject ? api.project.getProject() : api.project.getCurrentProject();
+      return leggi.then(function (p) {
+        var regione = String((p && p.location) || "").toLowerCase();
+        S.tc.host = /uk/.test(regione) ? "https://app22.connect.trimble.com"
+          : /australia|ap2/.test(regione) ? "https://app32.connect.trimble.com"
+          : /asia/.test(regione) ? "https://app31.connect.trimble.com"
+          : /north|america|^us$/.test(regione) ? "https://app.connect.trimble.com"
+          : "https://app21.connect.trimble.com";
+        var id = String((p && (p.id || p.projectId || p.identifier)) || "").trim();
+        if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
+          var m = String(document.referrer || "").match(/\/projects\/([A-Za-z0-9_-]{4,64})/);
+          id = m ? m[1] : "";
+        }
+        S.tc.progetto = id; S.tc.nome = (p && p.name) || "";
+        box.textContent = "Progetto Trimble Connect: " + (S.tc.nome || id || "non letto");
+        $("diagnostica").textContent = "Estensione " + VERSIONE + " · progetto " + (id || "non letto") + " · " + S.tc.host.replace("https://", "");
+      });
+    }).catch(function (e) {
+      box.textContent = "Collegamento con Trimble Connect non riuscito: ricarica la pagina (Ctrl+F5).";
+      $("diagnostica").textContent = "Estensione " + VERSIONE + " · errore: " + (e && e.message ? e.message : e);
+    });
+  }
+
+  // La funzione di Project Check che parla con Trimble e con il motore
+  function chiama(azione, corpo) {
+    return tokenTrimble().then(function (token) {
+      var b = Object.assign({ azione: azione, trimble: { host: S.tc.host, token: token, project_id: S.tc.progetto } }, corpo || {});
+      return S.sb.functions.invoke("trimble-avvia", { body: b });
+    }).then(function (r) {
+      if (r.error) {
+        var ctx = r.error.context;
+        if (ctx && typeof ctx.json === "function") {
+          return ctx.json().then(function (j) {
+            if (ctx.status === 401 && /Trimble/.test(j.errore || "")) S.tc.token = "";
+            throw new Error(j.errore || r.error.message);
+          }, function () { throw r.error; });
+        }
+        throw r.error;
+      }
+      return r.data;
+    });
+  }
+
+  // ------------------------------------------------------------------ accesso
+  function avviaSupabase() {
+    S.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHIAVE, { auth: { storage: deposito, persistSession: true, storageKey: "nxpc-auth" } });
+    S.sb.auth.onAuthStateChange(function (_e, sess) { if (!sess && S.sessione) { S.sessione = null; mostraAccesso(); } });
+    return S.sb.auth.getSession().then(function (r) { S.sessione = r.data && r.data.session; mostraAccesso(); });
+  }
+  function mostraAccesso() {
+    var dentro = !!S.sessione;
+    $("accesso-form").style.display = dentro ? "none" : "";
+    $("accesso-ok").style.display = dentro ? "" : "none";
+    if (dentro) { $("utente").textContent = S.sessione.user.email; caricaCommesse(); }
+    else ["s-commessa", "s-cartella", "s-inventario", "s-controlli"].forEach(function (s) { attiva(s, false); });
+  }
+  $("entra").onclick = function () {
+    errore("err-accesso");
+    $("entra").disabled = true;
+    S.sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value }).then(function (r) {
+      $("entra").disabled = false;
+      $("password").value = "";
+      if (r.error) return errore("err-accesso", "Accesso non riuscito: " + r.error.message);
+      S.sessione = r.data.session; mostraAccesso();
+    });
+  };
+  $("password").addEventListener("keydown", function (e) { if (e.key === "Enter") $("entra").click(); });
+  $("esci").onclick = function () { S.sb.auth.signOut().then(function () { S.sessione = null; mostraAccesso(); }); };
+
+  // ------------------------------------------------------------------ commessa
+  function caricaCommesse() {
+    errore("err-commessa");
+    S.sb.from("project_members").select("role, project_id, projects(name, codice, org_id)").eq("user_id", S.sessione.user.id).then(function (r) {
+      if (r.error) return errore("err-commessa", "Commesse non lette: " + r.error.message);
+      S.commesse = (r.data || []).filter(function (x) { return RUOLI.indexOf(String(x.role)) >= 0 && x.projects; })
+        .map(function (x) { return { id: x.project_id, org: x.projects.org_id, nome: [x.projects.codice, x.projects.name].filter(Boolean).join(" – "), ruolo: x.role }; })
+        .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+      var sel = $("commessa");
+      if (!S.commesse.length) {
+        sel.innerHTML = "";
+        attiva("s-commessa", true);
+        return errore("err-commessa", "Non risulti PM, verificatore o segreteria di nessuna commessa. Crea la commessa in Project Check e riapri questo pannello.");
+      }
+      var ric = richiama("commessa:" + S.tc.progetto);
+      sel.innerHTML = '<option value="">Scegli la commessa…</option>' + S.commesse.map(function (c) {
+        return '<option value="' + esc(c.id) + '"' + (c.id === ric ? " selected" : "") + ">" + esc(c.nome) + "</option>";
+      }).join("");
+      attiva("s-commessa", true);
+      sel.onchange();
+    });
+  }
+  $("commessa").onchange = function () {
+    var id = $("commessa").value;
+    S.commessa = S.commesse.filter(function (c) { return c.id === id; })[0] || null;
+    if (!S.commessa) { attiva("s-cartella", false); return; }
+    ricorda("commessa:" + S.tc.progetto, id);
+    attiva("s-cartella", true);
+    if (!S.cartella) {
+      var ric = richiama("cartella:" + S.tc.progetto);
+      if (ric) { S.cartella = ric; scegliCartella(ric); }
+      apriCartella(ric ? ric.id : "");
+    }
+    lavoroAperto();
+  };
+
+  // ------------------------------------------------------------------ cartella
+  var percorso = [];
+  function apriCartella(id, nome) {
+    errore("err-cartella");
+    $("cartelle").innerHTML = '<div class="nota">Lettura della cartella…</div>';
+    chiama("cartella", { folder_id: id || "" }).then(function (d) {
+      var c = d.cartella;
+      if (c.radice) percorso = [{ id: c.id, nome: c.nome || "Progetto" }];
+      else {
+        var i = percorso.map(function (x) { return x.id; }).indexOf(c.id);
+        if (i >= 0) percorso = percorso.slice(0, i + 1);
+        else percorso.push({ id: c.id, nome: c.nome || nome || "cartella" });
+      }
+      $("briciole").innerHTML = percorso.map(function (x, k) {
+        return k === percorso.length - 1 ? "<b>" + esc(x.nome) + "</b>" : '<a data-id="' + esc(x.id) + '">' + esc(x.nome) + "</a>";
+      }).join(" › ");
+      $("briciole").querySelectorAll("a").forEach(function (a) { a.onclick = function () { apriCartella(a.dataset.id); }; });
+      var sotto = d.voci.filter(function (v) { return v.tipo === "cartella"; });
+      var file = d.voci.filter(function (v) { return v.tipo !== "cartella"; });
+      $("cartelle").innerHTML = (sotto.map(function (v) {
+        return '<div>📁 <a data-id="' + esc(v.id) + '" data-nome="' + esc(v.name) + '">' + esc(v.name) + "</a></div>";
+      }).join("") + (file.length ? '<div class="nota">' + file.length + " file in questa cartella" +
+        (file.some(function (f) { return /\.ifc$/i.test(f.name); }) ? ", fra cui modelli IFC" : "") + "</div>" : "")) ||
+        '<div class="nota">Cartella vuota.</div>';
+      $("cartelle").querySelectorAll("a").forEach(function (a) { a.onclick = function () { apriCartella(a.dataset.id, a.dataset.nome); }; });
+      $("usa-cartella").dataset.id = c.id;
+      $("usa-cartella").dataset.nome = percorso.map(function (x) { return x.nome; }).join(" / ");
+    }).catch(function (e) { $("cartelle").innerHTML = ""; errore("err-cartella", e); });
+  }
+  $("usa-cartella").onclick = function () {
+    var c = { id: $("usa-cartella").dataset.id, nome: $("usa-cartella").dataset.nome };
+    if (!c.id) return;
+    S.cartella = c;
+    ricorda("cartella:" + S.tc.progetto, c);
+    scegliCartella(c);
+  };
+  function scegliCartella(c) {
+    $("cartella-scelta").innerHTML = "Cartella scelta: <b>" + esc(c.nome) + "</b>";
+    inventario();
+  }
+
+  // ------------------------------------------------------------------ inventario
+  var GENERI = [["modello", "Modelli IFC"], ["pgi", "pGI"], ["elenco", "Elenco elaborati"], ["elaborato", "Elaborati PDF"],
+                ["documento", "Documenti Word"], ["computo", "Computi e fogli"], ["altro", "Altri leggibili"], ["escluso", "Non letti (rvt, dwg, immagini…)"]];
+  function inventario() {
+    errore("err-inventario");
+    attiva("s-inventario", true);
+    $("conta").innerHTML = '<div>Lettura dei file…</div>'; $("modelli").innerHTML = "";
+    chiama("inventario", { folder_id: S.cartella.id }).then(function (d) {
+      S.inventario = d;
+      $("conta").innerHTML = GENERI.filter(function (g) { return d.conta[g[0]]; }).map(function (g) {
+        return "<div><b>" + d.conta[g[0]] + "</b>" + esc(g[1]) + "</div>";
+      }).join("") + "<div><b>" + mb(d.byte) + "</b>in tutto</div>";
+      var mod = d.voci.filter(function (v) { return v.genere === "modello"; });
+      $("modelli").innerHTML = mod.length ? '<table class="t"><tr><th>Modello</th><th>Dimensione</th></tr>' + mod.map(function (v) {
+        return "<tr><td>" + esc(v.rel) + "</td><td>" + mb(v.size) + "</td></tr>";
+      }).join("") + "</table>" : '<p class="errore">Nella cartella non ci sono modelli IFC: per il coordinamento BIM servono i file .ifc (esportati dal software di modellazione).</p>';
+      if (d.troncato) $("modelli").innerHTML += '<p class="nota">La cartella ha più di 3.000 file: ne sono stati letti 3.000. Scegli una cartella più piccola.</p>';
+      disegnaControlli();
+    }).catch(function (e) { $("conta").innerHTML = ""; errore("err-inventario", e); });
+  }
+
+  // ------------------------------------------------------------------ controlli
+  function disegnaControlli() {
+    var d = S.inventario || { conta: {} };
+    var haElaborati = (d.conta.elaborato || 0) + (d.conta.documento || 0) + (d.conta.computo || 0) > 0;
+    var scelti = richiama("livelli") || ["LV1", "LV2", "LC1", "LC2"];
+    $("livelli").innerHTML = LIVELLI.map(function (l) {
+      var no = l[0] === "LC3" && !haElaborati;
+      return '<div class="liv"><label style="margin:0"><input type="checkbox" class="cb-liv" value="' + l[0] + '"' +
+        (scelti.indexOf(l[0]) >= 0 && !no ? " checked" : "") + (no ? " disabled" : "") + "> <b>" + l[0] + "</b> " + esc(l[1]) + "</label>" +
+        '<div class="nota">' + esc(l[2]) + (no ? " <b>Nella cartella non ci sono elaborati.</b>" : "") + "</div></div>";
+    }).join("");
+    var mx = richiama("matrice") || MATRICE_BASE;
+    var h = '<table class="mx"><tr><th></th>' + DISC.map(function (x) { return "<th>" + x[1] + "</th>"; }).join("") + "</tr>";
+    DISC.forEach(function (r, i) {
+      h += "<tr><th>" + r[1] + "</th>";
+      DISC.forEach(function (c, j) {
+        if (j < i) { h += '<td class="no"></td>'; return; }
+        var k = r[0] + "-" + c[0], k2 = c[0] + "-" + r[0];
+        h += '<td title="' + (i === j ? "LC1: dentro lo stesso modello" : "LC2: fra modelli diversi") + '"><input type="checkbox" class="cb-mx" value="' + k + '"' +
+          (mx.indexOf(k) >= 0 || mx.indexOf(k2) >= 0 ? " checked" : "") + "></td>";
+      });
+      h += "</tr>";
+    });
+    $("griglia").innerHTML = h + '</table><p class="nota">Le celle sulla diagonale (stessa disciplina) sono le interferenze dentro lo stesso modello e valgono con LC1; le altre sono fra modelli diversi e valgono con LC2.</p>';
+    var t = richiama("tolleranza"); if (t) $("tolleranza").value = t;
+    var s = richiama("soglia"); if (s) $("soglia").value = s;
+    attiva("s-controlli", !!(d.conta.modello || haElaborati));
+    aggiornaModo();
+  }
+  function aggiornaModo() {
+    var completa = document.querySelector('input[name=modo]:checked').value === "completa";
+    $("livelli").style.opacity = completa ? ".45" : "";
+    var liv = livelliScelti();
+    var clash = !completa && (liv.indexOf("LC1") >= 0 || liv.indexOf("LC2") >= 0);
+    $("matrice-box").style.display = clash || completa ? "" : "none";
+    $("griglia").style.display = document.querySelector('input[name=mx]:checked').value === "mia" ? "" : "none";
+    var n = completa ? (S.inventario ? S.inventario.voci.filter(function (v) { return v.genere !== "escluso"; }).length : 0)
+      : (S.inventario ? S.inventario.voci.filter(function (v) { return liv.indexOf("LC3") >= 0 ? v.genere !== "escluso" : v.genere === "modello" || v.genere === "pgi"; }).length : 0);
+    $("avvia-nota").textContent = n ? n + " file da controllare" : "";
+  }
+  function livelliScelti() { return Array.prototype.map.call(document.querySelectorAll(".cb-liv:checked"), function (x) { return x.value; }); }
+  document.addEventListener("change", function (e) {
+    if (e.target.matches(".cb-liv, input[name=modo], input[name=mx], .cb-mx")) aggiornaModo();
+  });
+
+  $("avvia").onclick = function () {
+    errore("err-avvia");
+    var completa = document.querySelector('input[name=modo]:checked').value === "completa";
+    var liv = livelliScelti();
+    if (!completa && !liv.length) return errore("err-avvia", "Scegli almeno un livello o la verifica completa.");
+    var mia = document.querySelector('input[name=mx]:checked').value === "mia";
+    var matrice = mia ? Array.prototype.map.call(document.querySelectorAll(".cb-mx:checked"), function (x) { return x.value.split("-"); }) : [];
+    if (!completa && mia && (liv.indexOf("LC1") >= 0 || liv.indexOf("LC2") >= 0)) {
+      var utili = matrice.filter(function (c) { return (c[0] === c[1] && liv.indexOf("LC1") >= 0) || (c[0] !== c[1] && liv.indexOf("LC2") >= 0); });
+      if (!utili.length) return errore("err-avvia", "Nella matrice non c'è nessuna coppia per i livelli scelti (diagonale per LC1, fuori diagonale per LC2).");
+    }
+    ricorda("livelli", liv); ricorda("matrice", matrice.map(function (c) { return c.join("-"); }));
+    ricorda("tolleranza", $("tolleranza").value); ricorda("soglia", $("soglia").value);
+    var ambito = completa ? { completa: true } : {
+      livelli: liv,
+      interferenze: { matrice: matrice, intra_modello: matrice.some(function (c) { return c[0] === c[1]; }) || !mia,
+                      tolleranza_mm: Number($("tolleranza").value) || 0, escludi_str_mep_sotto_mm: Number($("soglia").value) || 0 }
+    };
+    $("avvia").disabled = true;
+    $("avvia-nota").textContent = "Richiesta dei file a Trimble e avvio del motore…";
+    chiama("avvia", { project_id: S.commessa.id, folder_id: S.cartella.id, folder_nome: S.cartella.nome, ambito: ambito }).then(function (d) {
+      $("avvia").disabled = false;
+      $("avvia-nota").textContent = d.n_file + " file (" + mb(d.byte) + ") passati al motore";
+      seguiLavoro(d.lavoro_id);
+    }).catch(function (e) {
+      $("avvia").disabled = false; aggiornaModo();
+      errore("err-avvia", e);
+      if (/già un controllo in corso/.test(String(e.message))) lavoroAperto();
+    });
+  };
+
+  // ------------------------------------------------------------------ lavoro
+  var CAMPI = "id, stato, consegna, avviato_il, concluso_il, n_file, byte, log, lettura, scelte, uscite, riassunto, errore, fonte";
+  function lavoroAperto() {
+    if (!S.commessa) return;
+    S.sb.from("lavori_motore").select("id, stato, fonte").eq("project_id", S.commessa.id).eq("fonte", "cde").order("avviato_il", { ascending: false }).limit(1).then(function (r) {
+      var x = r.data && r.data[0];
+      var ric = richiama("lavoro:" + S.commessa.id);
+      if (x && (x.stato === "in coda" || x.stato === "in corso")) seguiLavoro(x.id);
+      else if (ric) seguiLavoro(ric);
+    });
+  }
+  function seguiLavoro(id) {
+    S.lavoro = id;
+    ricorda("lavoro:" + S.commessa.id, id);
+    $("s-lavoro").style.display = "";
+    clearTimeout(S.timer);
+    (function giro() {
+      S.sb.from("lavori_motore").select(CAMPI).eq("id", id).maybeSingle().then(function (r) {
+        if (r.error || !r.data) { errore("err-lavoro", r.error || "lavoro non trovato"); return; }
+        var x = r.data;
+        var aperto = x.stato === "in coda" || x.stato === "in corso";
+        $("stato").innerHTML = "<b>" + esc(x.consegna) + "</b> · " + ({ "in coda": "in coda", "in corso": "in corso", "concluso": '<span class="ok">concluso</span>',
+          "fallito": '<span style="color:var(--rosso)">non riuscito</span>', "fermato": "fermato" }[x.stato] || esc(x.stato)) +
+          " · " + (x.n_file || 0) + " file";
+        $("ferma").style.display = aperto ? "" : "none";
+        $("log").textContent = String(x.log || "").trim().split("\n").slice(-12).join("\n");
+        $("log").scrollTop = 1e6;
+        errore("err-lavoro", x.stato === "fallito" ? x.errore : "");
+        disegnaLettura(x);
+        if (x.stato === "concluso") esiti(x); else $("s-esiti").style.display = "none";
+        if (aperto) S.timer = setTimeout(giro, 5000);
+      });
+    })();
+  }
+  $("ferma").onclick = function () {
+    if (!confirm("Fermare il controllo? I risultati già scritti restano; il resto non viene eseguito.")) return;
+    S.sb.rpc("ferma_lavoro", { p_lavoro: S.lavoro }).then(function (r) { if (r.error) errore("err-lavoro", "Controllo non fermato: " + r.error.message); });
+  };
+
+  // La lettura della consegna da confermare prima del controllo (Project Check la chiede sempre)
+  var LET = { id: null, scelte: null, invio: false };
+  function opzioni(lista, val) {
+    return (lista || []).map(function (o) { return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("");
+  }
+  function disegnaLettura(x) {
+    var box = $("lettura");
+    if (!(x.stato === "in corso" && x.lettura && !x.scelte)) { box.innerHTML = ""; LET.id = null; return; }
+    if (LET.id === x.id) return;            // gia' disegnata: non si perdono le scelte in corso
+    var L = x.lettura, V = L.vocabolari || {}, c = L.conteggi || {};
+    LET.id = x.id; LET.L = L;
+    LET.scelte = {
+      documenti: Object.fromEntries((L.documenti || []).map(function (d) { return [d.chiave, d.scelto || null]; })),
+      progetti: Object.fromEntries((L.progetti || []).map(function (p) { return [p.prefisso, p.livello]; })),
+      file: Object.fromEntries((L.file || []).map(function (f) { return [f.file, { tipo: f.tipo, disciplina: f.disciplina, fase: f.fase || "Progetto" }]; })),
+      modelli: Object.fromEntries((L.modelli || []).map(function (m) { return [m.file, m.disciplina]; })),
+      modelli_fase: Object.fromEntries((L.modelli || []).map(function (m) { return [m.file, m.fase || "Progetto"]; })),
+      fasi: Object.fromEntries(((L.fasi || {}).gruppi || []).map(function (g) { return [g.fase, g.trattamento]; })),
+      firme: Object.fromEntries(((L.copie_firmate || {}).anomalie || []).filter(function (a) { return a.stato === "diverso"; }).map(function (a) { return [a.pdf, "copia firmata"]; }))
+    };
+    var righe = (L.modelli || []).map(function (m, i) {
+      return "<tr><td>" + esc(m.file) + (m.certo ? "" : ' <b style="color:#B54708">da confermare</b>') + "</td>" +
+        '<td><select data-i="' + i + '" class="lc-d">' + opzioni(V.discipline_modello || DISC.map(function (d) { return d[1]; }), m.disciplina) + "</select></td>" +
+        '<td><select data-i="' + i + '" class="lc-f">' + opzioni(V.fasi || ["Progetto"], m.fase || "Progetto") + "</select></td></tr>";
+    }).join("");
+    var docs = (L.documenti || []).map(function (d) {
+      return "<li>" + esc(d.etichetta) + ": <b>" + esc(d.scelto || "non trovato") + "</b></li>";
+    }).join("");
+    box.innerHTML = '<div style="border:2px solid #F5C26B;background:#FFFBEB;border-radius:8px;padding:10px 12px;margin-top:8px">' +
+      "<b>Conferma la lettura della cartella prima del controllo</b>" +
+      '<p class="nota">Project Check ha letto ' + (c.file || 0) + " file" + (c.da_confermare ? ", " + c.da_confermare + " da confermare" : "") +
+      ". Controlla soprattutto la disciplina dei modelli: decide le coppie della clash detection. Lo stato di fatto e le demolizioni non si confrontano con il progetto.</p>" +
+      (righe ? '<table class="t"><tr><th>Modello</th><th>Disciplina</th><th>Fase</th></tr>' + righe + "</table>" : "") +
+      (docs ? '<ul class="nota" style="margin:6px 0 0 16px;padding:0">' + docs + "</ul>" : "") +
+      '<p class="nota" style="margin-top:6px">Per correggere anche tipo e disciplina dei documenti apri la lettura in <a target="_blank" rel="noopener" href="' + PROJECT_CHECK + '/check">Project Check</a>.</p>' +
+      '<div class="riga"><label class="nota" style="margin:0"><input type="checkbox" id="lc-ricorda" checked> Ricorda le scelte per i prossimi controlli della commessa</label>' +
+      '<button class="spazio" id="lc-conferma">Conferma e avvia il controllo</button></div></div>';
+    box.querySelectorAll(".lc-d").forEach(function (s) { s.onchange = function () { LET.scelte.modelli[L.modelli[s.dataset.i].file] = s.value; }; });
+    box.querySelectorAll(".lc-f").forEach(function (s) { s.onchange = function () { LET.scelte.modelli_fase[L.modelli[s.dataset.i].file] = s.value; }; });
+    $("lc-conferma").onclick = confermaLettura;
+  }
+  function confermaLettura() {
+    var L = LET.L, Sc = LET.scelte;
+    // come in piattaforma: si mandano i documenti chiave e solo le righe da confermare o cambiate
+    var file = {};
+    (L.file || []).forEach(function (f) {
+      var s = Sc.file[f.file];
+      if (!f.certo || s.tipo !== f.tipo || s.disciplina !== f.disciplina || s.fase !== (f.fase || "Progetto")) file[f.file] = s;
+    });
+    var modelli = {}, modelli_fase = {};
+    (L.modelli || []).forEach(function (m) {
+      if (!m.certo || Sc.modelli[m.file] !== m.disciplina) modelli[m.file] = Sc.modelli[m.file];
+      if (!m.fase_certa || Sc.modelli_fase[m.file] !== (m.fase || "Progetto")) modelli_fase[m.file] = Sc.modelli_fase[m.file];
+    });
+    var scelte = { documenti: Sc.documenti, progetti: Sc.progetti, file: file, modelli: modelli, modelli_fase: modelli_fase, fasi: Sc.fasi, firme: Sc.firme };
+    $("lc-conferma").disabled = true;
+    S.sb.rpc("conferma_lettura", { p_lavoro: LET.id, p_scelte: scelte, p_ricorda: !!$("lc-ricorda").checked }).then(function (r) {
+      if (r.error) { $("lc-conferma").disabled = false; return errore("err-lavoro", "Lettura non confermata: " + r.error.message); }
+      $("lettura").innerHTML = '<p class="ok">Lettura confermata: il controllo prosegue.</p>';
+    });
+  }
+
+  // ------------------------------------------------------------------ esiti
+  function chiave(rel) {
+    return String(rel || "").split("/").filter(function (p) { return p && p !== "." && p !== ".."; }).map(function (p) {
+      return p.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _\-.!*'()&$@=;:+,]/g, "_");
+    }).join("/");
+  }
+  var PRODOTTI = [
+    [/^rapporto_coordinamento_bim\.html$/, "Rapporto di coordinamento BIM (LV/LC)", true],
+    [/rapporto_clash_detection\.pdf$/, "Rapporto di clash detection (PDF navigabile)", true],
+    [/rapporto_clash_detection\.html$/, "Rapporto di clash detection (pagina)", false],
+    [/registro_interferenze\.xlsx$/, "Registro Excel delle interferenze", true],
+    [/_trimble\.bcf$/, "BCF per Trimble Connect", true],
+    [/\.bcf$/, "BCF per Solibri", false],
+    [/^verifica_incrociata\.html$/, "Documento di controllo: confronti fra le fonti", true],
+    [/^verifica_per_disciplina\.html$/, "Documento di controllo per disciplina", false],
+    [/^verifica_per_categoria\.html$/, "Documento di controllo per categoria", false],
+    [/^index\.html$/, "Rapporto per disciplina", false]
+  ];
+  function esiti(x) {
+    $("s-esiti").style.display = "";
+    var s = x.riassunto || {};
+    $("riassunto").innerHTML = "<b>" + (s.proposte || 0) + " problemi trovati</b> · " + (s.rilievo || 0) + " controlli con problemi · " +
+      (s.conforme || 0) + " controlli superati · " + (s.non_eseguibile || 0) + " non eseguiti";
+    var u = x.uscite || [];
+    var righe = [];
+    PRODOTTI.forEach(function (p) {
+      u.filter(function (r) { return p[0].test(r) && righe.every(function (q) { return q.rel !== r; }); }).forEach(function (r) {
+        righe.push({ rel: r, nome: p[1] + (/\.bcf$/.test(r) ? " – " + r.split("/").pop() : ""), scelto: p[2] });
+      });
+    });
+    S.uscite = righe;
+    $("prodotti").innerHTML = righe.length ? righe.map(function (r, i) {
+      return '<div><input type="checkbox" class="cb-pr" data-i="' + i + '"' + (r.scelto ? " checked" : "") + '> <a data-i="' + i + '">' + esc(r.nome) + '</a><span class="nota spazio" id="pr-' + i + '"></span></div>';
+    }).join("") : '<div class="nota">Il controllo non ha prodotto rapporti da scaricare.</div>';
+    $("prodotti").querySelectorAll("a").forEach(function (a) { a.onclick = function () { apri(righe[a.dataset.i].rel); }; });
+  }
+  function apri(rel) {
+    var w = window.open("about:blank", "_blank");
+    S.sb.storage.from("verifiche").createSignedUrl(S.commessa.org + "/" + S.commessa.id + "/" + S.lavoro + "/" + chiave(rel), 3600).then(function (r) {
+      if (r.error) { if (w) w.close(); return errore("err-esiti", "Prodotto non disponibile: " + r.error.message); }
+      if (w) w.location.href = r.data.signedUrl; else window.open(r.data.signedUrl, "_blank");
+    });
+  }
+  $("carica-trimble").onclick = function () {
+    errore("err-esiti");
+    var scelti = Array.prototype.map.call(document.querySelectorAll(".cb-pr:checked"), function (x) { return Number(x.dataset.i); });
+    if (!scelti.length) return errore("err-esiti", "Scegli almeno un prodotto.");
+    var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
+    var sotto = "Nexcommon Project Check " + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + "." + z(d.getMinutes());
+    $("carica-trimble").disabled = true;
+    var fatti = 0, errori = 0;
+    // uno alla volta: ogni prodotto e' una chiamata breve
+    scelti.reduce(function (p, i) {
+      return p.then(function () {
+        $("pr-" + i).textContent = "caricamento…";
+        return chiama("carica", { project_id: S.commessa.id, lavoro_id: S.lavoro, rel: S.uscite[i].rel, folder_id: S.cartella.id, sottocartella: sotto })
+          .then(function () { fatti++; $("pr-" + i).innerHTML = '<span class="ok">in Trimble</span>'; })
+          .catch(function (e) { errori++; $("pr-" + i).textContent = "non caricato"; errore("err-esiti", e); });
+      });
+    }, Promise.resolve()).then(function () {
+      $("carica-trimble").disabled = false;
+      $("carica-nota").textContent = fatti + " caricati nella cartella «" + sotto + "»" + (errori ? ", " + errori + " non caricati" : "");
+    });
+  };
+
+  // ------------------------------------------------------------------ avvio
+  collegaTrimble().then(avviaSupabase).catch(function (e) { errore("err-accesso", e); });
+})();
+</script>
+</body>
+</html>

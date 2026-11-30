@@ -1,0 +1,16 @@
+.env
+.env.*
+
+node_modules/
+__pycache__/
+.supabase/
+.DS_Store
+
+# i modelli delle variabili vanno in repository, i valori veri no
+!.env.*.esempio
+!.env.example
+
+# build e pacchetti
+dist/
+build/
+*.zip
