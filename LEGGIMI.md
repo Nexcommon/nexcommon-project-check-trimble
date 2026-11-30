@@ -4,8 +4,11 @@ Aggiunge in Trimble Connect (browser) la voce «Nexcommon Project Check» nel me
 Dal pannello:
 
 1. si entra con l'account di **Project Check** (la prima volta; poi il browser lo ricorda);
-2. si sceglie la **commessa** di Project Check su cui registrare il controllo (serve il ruolo PM, verificatore o segreteria);
-3. si sceglie la **cartella del progetto** indicata dal cliente (si controllano anche le sottocartelle);
+2. la **commessa** di Project Check è quella collegata al progetto Trimble aperto: alla prima apertura si crea
+   (con il nome del progetto Trimble) o si collega una esistente; il collegamento vale per tutta l'organizzazione
+   (serve il ruolo PM, verificatore o segreteria);
+3. si sceglie la **cartella del progetto** indicata dal cliente (si controllano anche le sottocartelle); anche la
+   cartella si ricorda nel collegamento;
 4. si vede che cosa contiene: modelli IFC, pGI, elenco elaborati, elaborati, computi, file non letti;
 5. si sceglie che cosa controllare:
    - **coordinamento BIM per livelli** della UNI 11337-5: LV1, LV2, LC1, LC2, LC3 (LC3 solo se nella cartella ci sono anche gli elaborati);
@@ -65,4 +68,5 @@ Serve un **amministratore del progetto**.
 
 | Versione | Data | Modifica |
 |---|---|---|
+| v2 | 30/11/2026 | La commessa è collegata al progetto Trimble aperto e si ritrova da sola; alla prima apertura si crea o si collega. La cartella scelta si ricorda in Project Check per tutti. |
 | v1 | 30/11/2026 | Prima versione: accesso a Project Check, commessa, cartella Trimble, inventario, livelli LV1/LV2/LC1/LC2/LC3 o verifica completa, matrice delle interferenze, conferma della lettura, esiti caricati in Trimble. |

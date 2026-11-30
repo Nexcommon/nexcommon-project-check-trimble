@@ -70,8 +70,17 @@
 
   <section id="s-commessa" class="spento">
     <h2><span class="n">2</span>Commessa di Project Check</h2>
-    <p class="nota">Il controllo, i rilievi e i prodotti si registrano su questa commessa.</p>
-    <select id="commessa"></select>
+    <div id="commessa-lettura" class="nota">Ricerca della commessa collegata a questo progetto Trimble…</div>
+    <div id="commessa-ok" style="display:none" class="riga">
+      <span>Commessa collegata a questo progetto Trimble: <b id="commessa-nome"></b></span>
+      <button class="secondario piccolo spazio" id="commessa-cambia">Cambia</button></div>
+    <div id="commessa-nuova" style="display:none">
+      <p class="nota">Questo progetto Trimble non è ancora collegato a una commessa di Project Check. Il collegamento si fa una volta sola e vale per tutti gli utenti della tua organizzazione.</p>
+      <div class="riga"><button id="commessa-crea">Crea la commessa</button>
+        <span class="nota">con il nome del progetto Trimble (serve il ruolo di Direzione o PM)</span></div>
+      <p class="nota" style="margin:10px 0 4px">oppure collega una commessa che esiste già:</p>
+      <div class="riga"><select id="commessa" style="flex:1"></select><button class="secondario" id="commessa-collega">Collega</button></div>
+    </div>
     <div class="errore" id="err-commessa"></div>
   </section>
 
@@ -147,7 +156,7 @@
   var PROJECT_CHECK = "https://interfaccia-production-51d3.up.railway.app";
   var SUPABASE_URL = "https://mgueuvvjwtjkbbldrzjd.supabase.co";
   var SUPABASE_CHIAVE = "sb_publishable_RCYtqZJGGR191IlbKuCb2A_TksVqbrV"; // chiave pubblicabile, pubblica per definizione
-  var VERSIONE = "v1";
+  var VERSIONE = "v2";
   var RUOLI = ["PM", "ISPETTORE", "SEGRETERIA"];
   var DISC = [["A", "Architettura"], ["S", "Strutture"], ["E", "Impianti elettrici"], ["M", "Impianti meccanici"]];
   var LIVELLI = [
@@ -296,39 +305,57 @@
   $("esci").onclick = function () { S.sb.auth.signOut().then(function () { S.sessione = null; mostraAccesso(); }); };
 
   // ------------------------------------------------------------------ commessa
+  // La commessa e' quella collegata al progetto Trimble aperto (si ricorda in
+  // Project Check, per tutta l'organizzazione); alla prima apertura si crea o
+  // si collega una esistente.
   function caricaCommesse() {
     errore("err-commessa");
-    S.sb.from("project_members").select("role, project_id, projects(name, codice, org_id)").eq("user_id", S.sessione.user.id).then(function (r) {
-      if (r.error) return errore("err-commessa", "Commesse non lette: " + r.error.message);
-      S.commesse = (r.data || []).filter(function (x) { return RUOLI.indexOf(String(x.role)) >= 0 && x.projects; })
-        .map(function (x) { return { id: x.project_id, org: x.projects.org_id, nome: [x.projects.codice, x.projects.name].filter(Boolean).join(" – "), ruolo: x.role }; })
-        .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
-      var sel = $("commessa");
-      if (!S.commesse.length) {
-        sel.innerHTML = "";
-        attiva("s-commessa", true);
-        return errore("err-commessa", "Non risulti PM, verificatore o segreteria di nessuna commessa. Crea la commessa in Project Check e riapri questo pannello.");
-      }
-      var ric = richiama("commessa:" + S.tc.progetto);
-      sel.innerHTML = '<option value="">Scegli la commessa…</option>' + S.commesse.map(function (c) {
-        return '<option value="' + esc(c.id) + '"' + (c.id === ric ? " selected" : "") + ">" + esc(c.nome) + "</option>";
-      }).join("");
-      attiva("s-commessa", true);
-      sel.onchange();
-    });
+    attiva("s-commessa", true);
+    $("commessa-lettura").style.display = ""; $("commessa-ok").style.display = "none"; $("commessa-nuova").style.display = "none";
+    if (!S.tc.progetto) { $("commessa-lettura").textContent = "Progetto Trimble non letto: apri il pannello dall'interno di un progetto Trimble Connect."; return; }
+    chiama("collegamento").then(function (d) {
+      S.commesse = d.commesse || [];
+      if (d.commessa) collegata(d.commessa, d.dati);
+      else proponiCollegamento();
+    }).catch(function (e) { $("commessa-lettura").style.display = "none"; errore("err-commessa", e); });
   }
-  $("commessa").onchange = function () {
-    var id = $("commessa").value;
-    S.commessa = S.commesse.filter(function (c) { return c.id === id; })[0] || null;
-    if (!S.commessa) { attiva("s-cartella", false); return; }
-    ricorda("commessa:" + S.tc.progetto, id);
+  function proponiCollegamento() {
+    $("commessa-lettura").style.display = "none"; $("commessa-ok").style.display = "none"; $("commessa-nuova").style.display = "";
+    $("commessa-crea").textContent = "Crea la commessa «" + (S.tc.nome || "progetto Trimble") + "»";
+    $("commessa").innerHTML = S.commesse.length ? '<option value="">Scegli la commessa…</option>' + S.commesse.map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.nome) + "</option>";
+    }).join("") : '<option value="">Non risulti PM, verificatore o segreteria di nessuna commessa</option>';
+    ["s-cartella", "s-inventario", "s-controlli"].forEach(function (x) { attiva(x, false); });
+  }
+  function collegata(c, dati) {
+    S.commessa = c;
+    $("commessa-lettura").style.display = "none"; $("commessa-nuova").style.display = "none"; $("commessa-ok").style.display = "";
+    $("commessa-nome").textContent = c.nome;
     attiva("s-cartella", true);
-    if (!S.cartella) {
-      var ric = richiama("cartella:" + S.tc.progetto);
-      if (ric) { S.cartella = ric; scegliCartella(ric); }
-      apriCartella(ric ? ric.id : "");
-    }
+    var cart = dati && dati.cartella;
+    if (cart && cart.id) { S.cartella = cart; scegliCartella(cart); apriCartella(cart.id, cart.nome); }
+    else apriCartella("");
     lavoroAperto();
+  }
+  function eseguiCollega(azione, corpo, bottone) {
+    errore("err-commessa");
+    bottone.disabled = true;
+    chiama(azione, corpo).then(function (d) {
+      bottone.disabled = false;
+      if (!S.commesse.some(function (x) { return x.id === d.commessa.id; })) S.commesse.push(d.commessa);
+      S.cartella = null; percorso = [];
+      collegata(d.commessa, d.dati);
+    }).catch(function (e) { bottone.disabled = false; errore("err-commessa", e); });
+  }
+  $("commessa-crea").onclick = function () { eseguiCollega("crea", { nome: S.tc.nome }, $("commessa-crea")); };
+  $("commessa-collega").onclick = function () {
+    var id = $("commessa").value;
+    if (!id) return errore("err-commessa", "Scegli la commessa da collegare.");
+    eseguiCollega("collega", { project_id: id }, $("commessa-collega"));
+  };
+  $("commessa-cambia").onclick = function () {
+    if (!confirm("Collegare questo progetto Trimble a un'altra commessa? I controlli già fatti restano sulla commessa di prima.")) return;
+    proponiCollegamento();
   };
 
   // ------------------------------------------------------------------ cartella
@@ -340,6 +367,8 @@
       var c = d.cartella;
       if (c.radice) percorso = [{ id: c.id, nome: c.nome || "Progetto" }];
       else {
+        // cartella ricordata aperta direttamente: si puo' sempre risalire alla radice del progetto
+        if (!percorso.length) percorso = [{ id: "", nome: S.tc.nome || "Progetto" }];
         var i = percorso.map(function (x) { return x.id; }).indexOf(c.id);
         if (i >= 0) percorso = percorso.slice(0, i + 1);
         else percorso.push({ id: c.id, nome: c.nome || nome || "cartella" });
@@ -364,8 +393,9 @@
     var c = { id: $("usa-cartella").dataset.id, nome: $("usa-cartella").dataset.nome };
     if (!c.id) return;
     S.cartella = c;
-    ricorda("cartella:" + S.tc.progetto, c);
     scegliCartella(c);
+    // la cartella si ricorda nel collegamento: chi apre il pannello la ritrova
+    chiama("collega", { project_id: S.commessa.id, cartella: c }).catch(function (e) { errore("err-cartella", e); });
   };
   function scegliCartella(c) {
     $("cartella-scelta").innerHTML = "Cartella scelta: <b>" + esc(c.nome) + "</b>";
