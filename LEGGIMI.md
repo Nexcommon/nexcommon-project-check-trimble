@@ -68,5 +68,6 @@ Serve un **amministratore del progetto**.
 
 | Versione | Data | Modifica |
 |---|---|---|
+| v3 | 30/11/2026 | La matrice delle interferenze, la tolleranza e la soglia valgono anche con la verifica completa (prima solo con i livelli). |
 | v2 | 30/11/2026 | La commessa è collegata al progetto Trimble aperto e si ritrova da sola; alla prima apertura si crea o si collega. La cartella scelta si ricorda in Project Check per tutti. |
 | v1 | 30/11/2026 | Prima versione: accesso a Project Check, commessa, cartella Trimble, inventario, livelli LV1/LV2/LC1/LC2/LC3 o verifica completa, matrice delle interferenze, conferma della lettura, esiti caricati in Trimble. |

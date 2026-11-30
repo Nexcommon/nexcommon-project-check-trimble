@@ -1,7 +1,7 @@
 {
   "title": "Nexcommon Project Check",
   "icon": "https://nexcommon.github.io/nexcommon-project-check-trimble/icona.svg",
-  "url": "https://nexcommon.github.io/nexcommon-project-check-trimble/index.html?v=2",
+  "url": "https://nexcommon.github.io/nexcommon-project-check-trimble/index.html?v=3",
   "description": "Coordinamento BIM (LV1, LV2, LC1, LC2, LC3) e clash detection sui file di una cartella del progetto, con Nexcommon Project Check.",
   "enabled": true,
   "extensionType": [

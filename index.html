@@ -156,7 +156,7 @@
   var PROJECT_CHECK = "https://interfaccia-production-51d3.up.railway.app";
   var SUPABASE_URL = "https://mgueuvvjwtjkbbldrzjd.supabase.co";
   var SUPABASE_CHIAVE = "sb_publishable_RCYtqZJGGR191IlbKuCb2A_TksVqbrV"; // chiave pubblicabile, pubblica per definizione
-  var VERSIONE = "v2";
+  var VERSIONE = "v3";
   var RUOLI = ["PM", "ISPETTORE", "SEGRETERIA"];
   var DISC = [["A", "Architettura"], ["S", "Strutture"], ["E", "Impianti elettrici"], ["M", "Impianti meccanici"]];
   var LIVELLI = [
@@ -481,11 +481,10 @@
     }
     ricorda("livelli", liv); ricorda("matrice", matrice.map(function (c) { return c.join("-"); }));
     ricorda("tolleranza", $("tolleranza").value); ricorda("soglia", $("soglia").value);
-    var ambito = completa ? { completa: true } : {
-      livelli: liv,
-      interferenze: { matrice: matrice, intra_modello: matrice.some(function (c) { return c[0] === c[1]; }) || !mia,
-                      tolleranza_mm: Number($("tolleranza").value) || 0, escludi_str_mep_sotto_mm: Number($("soglia").value) || 0 }
-    };
+    // matrice, tolleranza e soglia valgono sia per i livelli sia per la verifica completa
+    var interferenze = { matrice: matrice, intra_modello: matrice.some(function (c) { return c[0] === c[1]; }) || !mia,
+                         tolleranza_mm: Number($("tolleranza").value) || 0, escludi_str_mep_sotto_mm: Number($("soglia").value) || 0 };
+    var ambito = completa ? { completa: true, interferenze: interferenze } : { livelli: liv, interferenze: interferenze };
     $("avvia").disabled = true;
     $("avvia-nota").textContent = "Richiesta dei file a Trimble e avvio del motore…";
     chiama("avvia", { project_id: S.commessa.id, folder_id: S.cartella.id, folder_nome: S.cartella.nome, ambito: ambito }).then(function (d) {
